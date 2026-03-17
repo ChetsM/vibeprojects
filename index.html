@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pharmacy RouteFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell-layout">
+    <aside class="sidebar">
+      <div>
+        <div class="brand-block">
+          <p class="eyebrow">Delivery Command Center</p>
+          <div class="brand-lockup" aria-label="Boston Prime Logistics">
+            <div class="brand-mark">
+              <span class="brand-mark-ring"></span>
+              <span class="brand-mark-road"></span>
+            </div>
+            <div class="brand-wordmark">
+              <h1 class="brand-title">BOSTON <span>PRIME</span></h1>
+              <p class="brand-subtitle">LOGISTICS LLC</p>
+            </div>
+          </div>
+          <p class="hero-copy">
+            Coordinate prescription delivery intake, route planning, and proof of completion.
+          </p>
+        </div>
+
+        <section class="sidebar-panel">
+          <p class="section-tag">Role</p>
+          <div class="role-switch" id="roleSwitch">
+            <button class="role-btn active" data-role="dispatcher" type="button">Dispatcher</button>
+            <button class="role-btn" data-role="driver" type="button">Driver</button>
+          </div>
+          <label id="driverContextLabel" class="sidebar-label hidden">
+            Active Driver
+            <select id="activeDriverId"></select>
+          </label>
+        </section>
+
+        <nav class="sidebar-nav" aria-label="Primary">
+          <button class="nav-tab active" data-view="captureView" data-roles="dispatcher">
+            <span class="nav-icon">RX</span>
+            <span>
+              <strong>Capture</strong>
+              <small>Enter prescriptions</small>
+            </span>
+          </button>
+          <button class="nav-tab" data-view="plannerView" data-roles="dispatcher">
+            <span class="nav-icon">PL</span>
+            <span>
+              <strong>Planning</strong>
+              <small>Assign routes</small>
+            </span>
+          </button>
+          <button class="nav-tab" data-view="trackingView" data-roles="dispatcher,driver">
+            <span class="nav-icon">TR</span>
+            <span>
+              <strong>Tracking</strong>
+              <small>Monitor progress</small>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="loadSampleBtn" class="secondary-btn stretch">Load Sample Prescriptions</button>
+        <button id="optimizeBtn" class="primary-btn stretch">Optimize Routes</button>
+      </div>
+    </aside>
+
+    <div class="app-shell">
+      <main>
+      <section id="captureView" class="view-section active">
+        <div class="dashboard-grid capture-grid">
+          <section class="panel form-panel">
+            <div class="panel-header">
+              <div>
+                <p class="section-tag">Input</p>
+                <h2>Add Prescription Delivery</h2>
+              </div>
+            </div>
+
+            <form id="deliveryForm" class="delivery-form">
+              <label>
+                Scan / Paste Label Text
+                <textarea id="labelText" name="labelText" rows="4" placeholder="Paste the text from a printed label or scanner here. Example:&#10;Patient: Jane Doe&#10;Rx: 1024&#10;Address: 124 Main St, Newark, NJ&#10;Priority: Urgent&#10;Promise: 15:00"></textarea>
+              </label>
+
+              <button id="parseLabelBtn" type="button" class="secondary-btn stretch">Read Label Into Form</button>
+
+              <label>
+                Patient / Order
+                <input id="patientName" name="patientName" type="text" placeholder="Jane Doe - RX1024" required>
+              </label>
+
+              <label>
+                Delivery Address
+                <input id="address" name="address" type="text" placeholder="124 Main St, Newark, NJ" required>
+              </label>
+
+              <div class="two-column">
+                <label>
+                  Priority
+                  <select id="priority" name="priority">
+                    <option value="routine">Routine</option>
+                    <option value="urgent">Urgent</option>
+                    <option value="cold-chain">Cold Chain</option>
+                  </select>
+                </label>
+
+                <label>
+                  Status
+                  <select id="status" name="status">
+                    <option value="pending">Pending</option>
+                    <option value="en-route">En Route</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="two-column">
+                <label>
+                  Promised By
+                  <input id="promisedTime" name="promisedTime" type="time" value="15:00" required>
+                </label>
+
+                <label>
+                  Estimated Service Minutes
+                  <input id="serviceMinutes" name="serviceMinutes" type="number" min="3" max="45" value="6" required>
+                </label>
+              </div>
+
+              <label>
+                Notes
+                <textarea id="notes" name="notes" rows="3" placeholder="Gate code, leave at desk, refrigerated item, signature required..."></textarea>
+              </label>
+
+              <button type="submit" class="primary-btn stretch">Add Delivery Stop</button>
+            </form>
+          </section>
+
+          <section class="panel manifest-panel tracking-pending-panel">
+            <div class="panel-header">
+              <div>
+                <p class="section-tag">Queue</p>
+                <h2>Prescription Intake Queue</h2>
+              </div>
+            </div>
+            <div id="captureManifestTable" class="manifest-table"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="plannerView" class="view-section">
+        <div class="dashboard-grid planner-grid">
+          <section class="panel planner-panel">
+            <div class="panel-header">
+              <div>
+                <p class="section-tag">Planner</p>
+                <h2>Assign One Driver At A Time</h2>
+              </div>
+            </div>
+
+            <div class="planner-controls">
+              <label>
+                Driver
+                <select id="plannerDriverId"></select>
+              </label>
+
+              <label>
+                Available Until
+                <input id="plannerEndTime" type="time" value="17:00">
+              </label>
+            </div>
+
+            <button id="planDriverBtn" class="primary-btn stretch">Plan Selected Driver</button>
+            <div id="plannerPrompt" class="planner-prompt"></div>
+          </section>
+
+          <section class="panel planner-selection-panel">
+            <div class="panel-header">
+              <div>
+                <p class="section-tag">Selection</p>
+                <h2>Pending Deliveries For Driver</h2>
+              </div>
+            </div>
+            <div id="plannerSelectionList" class="planner-list"></div>
+          </section>
+
+          <section class="panel planner-assigned-panel">
+            <div class="panel-header">
+              <div>
+                <p class="section-tag">Assigned</p>
+                <h2>Allocated Deliveries</h2>
+              </div>
+            </div>
+            <div id="plannerAssignedList" class="planner-list"></div>
+          </section>
+
+          <section class="panel stats-panel">
+            <div class="panel-header">
+              <div>
+                <p class="section-tag">Overview</p>
+                <h2>Dispatch Metrics</h2>
+              </div>
+            </div>
+            <div id="statsGrid" class="stats-grid"></div>
+          </section>
+
+          <section class="panel map-panel">
+            <div class="panel-header">
+              <div>
+                <p class="section-tag">Map</p>
+                <h2>Optimized Driver Routes</h2>
+              </div>
+              <div class="legend" id="legend"></div>
+            </div>
+
+            <div class="map-wrapper">
+              <svg id="routeMap" viewBox="0 0 1000 640" aria-label="Delivery route map"></svg>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="trackingView" class="view-section">
+        <div class="dashboard-grid tracking-grid">
+          <section class="panel drivers-panel">
+            <div class="panel-header">
+              <div>
+                <p class="section-tag">Drivers</p>
+                <h2 id="trackingDriverTitle">Driver Workloads</h2>
+              </div>
+            </div>
+            <div id="driverCards" class="driver-cards"></div>
+          </section>
+
+          <section class="panel manifest-panel tracking-pending-panel">
+            <div class="panel-header">
+              <div>
+                <p class="section-tag">Pending</p>
+                <h2>Pending Deliveries</h2>
+              </div>
+            </div>
+            <div id="pendingManifestTable" class="manifest-table"></div>
+          </section>
+
+          <section class="panel manifest-panel tracking-delivered-panel">
+            <div class="panel-header">
+              <div>
+                <p class="section-tag">Delivered</p>
+                <h2>Delivered Prescriptions</h2>
+              </div>
+            </div>
+            <div id="deliveredManifestTable" class="manifest-table"></div>
+          </section>
+        </div>
+      </section>
+      </main>
+    </div>
+  </div>
+
+  <template id="emptyStateTemplate">
+    <div class="empty-state">
+      <h3>No deliveries yet</h3>
+      <p>Add prescription deliveries or load the sample set to see routes and driver tracking.</p>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
